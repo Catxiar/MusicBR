@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#05070b">
+    <title>Music Rating Studio</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" type="module"></script>
+</head>
+<body>
+    <main class="container">
+        <header class="page-header">
+            <div>
+                <div class="brand-line">
+                    <span class="brand-mark" aria-hidden="true">♪</span>
+                    <p class="eyebrow">MUSIC RATING STUDIO</p>
+                </div>
+                <h1>Perpustakaan musikmu</h1>
+                <p class="subtitle">Dengarkan musik, beri rating dengan mudah, dan simpan hasilnya secara lokal.</p>
+            </div>
+            <span id="saveStatus" class="save-status" role="status">Menghubungkan...</span>
+        </header>
+
+        <section class="panel source-panel" aria-labelledby="sourceTitle">
+            <div class="section-heading source-heading">
+                <div>
+                    <h2 id="sourceTitle" class="section-title">Tambahkan musik</h2>
+                    <p class="section-description">Pilih file dari komputer atau masukkan tautan YouTube.</p>
+                </div>
+                <span class="local-badge">Tersimpan lokal</span>
+            </div>
+            <div class="source-grid">
+                <div class="source-card">
+                    <label class="field-label" for="fileInput">File musik dari komputer</label>
+                    <input id="fileInput" type="file" accept="audio/*,.mp3,.wav,.ogg,.flac,.m4a,.aac,.opus" multiple hidden>
+                    <button id="chooseFileButton" type="button" aria-controls="fileInput">Pilih file musik</button>
+                    <p class="hint">File diputar langsung dari browser dan tidak diunggah ke server.</p>
+                </div>
+                <div class="source-card">
+                    <label class="field-label" for="youtubeUrl">Preview YouTube</label>
+                    <div class="input-row">
+                        <input id="youtubeUrl" type="url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="url">
+                        <button id="previewButton" type="button">Preview</button>
+                    </div>
+                    <p class="hint">Preview YouTube memerlukan koneksi internet dan izin embed dari video.</p>
+                </div>
+            </div>
+            <div class="download-row">
+                <button id="downloadButton" class="button-secondary" type="button">Unduh MP3 ke perangkat</button>
+                <button id="engineButton" class="button-quiet" type="button">Pasang / perbarui yt-dlp</button>
+                <span id="engineStatus" class="hint">Memeriksa yt-dlp...</span>
+            </div>
+            <div id="playlistPicker" class="playlist-picker" hidden>
+                <div class="section-heading">
+                    <div>
+                        <h3 class="section-title">Pilih lagu dari playlist</h3>
+                        <p id="playlistSummary" class="hint"></p>
+                    </div>
+                    <div class="playlist-selection-buttons">
+                        <button id="selectAllTracks" class="button-quiet small-button" type="button">Pilih semua</button>
+                        <button id="clearTrackSelection" class="button-quiet small-button" type="button">Kosongkan</button>
+                    </div>
+                </div>
+                <div id="playlistTracks" class="playlist-tracks"></div>
+                <p id="playlistBusyHint" class="hint playlist-busy-hint" hidden>Daftar lagu dipertahankan di layar; pilihan dikunci sampai unduhan selesai.</p>
+                <div class="playlist-footer">
+                    <button id="downloadSelectedButton" type="button">Unduh lagu terpilih</button>
+                    <button id="cancelPlaylistButton" class="button-secondary" type="button">Batal</button>
+                </div>
+            </div>
+            <div id="downloadProgress" class="download-progress" hidden role="status" aria-live="polite">
+                <div class="progress-heading">
+                    <span id="downloadProgressLabel">Menyiapkan unduhan...</span>
+                    <span id="downloadProgressPercent">0%</span>
+                </div>
+                <progress id="downloadProgressBar" max="100" value="0"></progress>
+                <p id="downloadProgressDetail" class="hint"></p>
+                <div id="downloadFileLinks" class="download-file-links"></div>
+            </div>
+        </section>
+
+        <section class="statistics" aria-label="Statistik rating">
+            <div class="stat panel"><span>Total musik</span><strong id="totalSongs">0</strong></div>
+            <div class="stat panel"><span>Sudah dinilai</span><strong id="ratedSongs">0</strong></div>
+            <div class="stat panel"><span>Rata-rata skor</span><strong id="averageScore">0.00</strong></div>
+        </section>
+
+        <div class="layout">
+            <div class="library-column">
+                <section class="panel library-panel" aria-labelledby="libraryTitle">
+                    <div class="section-heading">
+                        <h2 id="libraryTitle" class="section-title">Koleksi musik</h2>
+                        <div class="library-actions">
+                            <button id="exportButton" class="button-quiet small-button" type="button">Ekspor CSV</button>
+                            <button id="backupButton" class="button-quiet small-button" type="button">Backup JSON</button>
+                            <input id="importInput" type="file" accept=".json,.csv,application/json,text/csv" hidden>
+                            <button id="importButton" class="button-quiet small-button" type="button">Impor CSV/JSON</button>
+                            <button id="clearCollectionButton" class="button-danger small-button" type="button">Kosongkan koleksi</button>
+                            <button id="clearPermanentButton" class="button-danger small-button" type="button" hidden>Kosongkan permanen</button>
+                        </div>
+                    </div>
+                    <label class="sort-control" for="sortSelect">
+                        <span>Urutkan</span>
+                        <select id="sortSelect">
+                            <option value="added">Urutan ditambahkan</option>
+                            <option value="name">Nama A–Z</option>
+                            <option value="score-desc">Skor tertinggi</option>
+                            <option value="score-asc">Skor terendah</option>
+                        </select>
+                    </label>
+                    <div class="input-row search-row">
+                        <input id="searchInput" class="search-input" type="search" placeholder="Cari musik..." aria-label="Cari musik">
+                        <button id="searchButton" class="button-secondary" type="button">Cari</button>
+                    </div>
+                    <div id="songList" class="song-list" aria-live="polite">
+                        <p class="empty">Belum ada musik. Pilih file atau masukkan tautan YouTube.</p>
+                    </div>
+                </section>
+
+                <section class="panel battle-panel" aria-labelledby="battleTitle">
+                    <div class="section-heading battle-heading">
+                        <div>
+                            <h2 id="battleTitle" class="section-title">Battle musik</h2>
+                            <p class="section-description">Pilih lagu yang lebih kamu suka. Ranking duel dihitung terpisah dari rating aspek.</p>
+                        </div>
+                        <div class="battle-heading-actions">
+                            <span id="battleMatchCount" class="local-badge">0 duel</span>
+                        </div>
+                    </div>
+                    <div class="battle-toolbar">
+                        <p id="battleMessage" class="hint">Bandingkan dua lagu secara head-to-head dengan sistem Glicko-2.</p>
+                        <div class="battle-session-actions">
+                            <button id="resetBattleButton" class="button-danger small-button" type="button" disabled>Reset ELO</button>
+                            <button id="startBattleButton" type="button" disabled>Mulai battle</button>
+                            <button id="stopBattleButton" class="button-secondary" type="button" hidden>Selesai battle</button>
+                        </div>
+                    </div>
+                    <div id="battleCurrent" class="battle-current" hidden>
+                        <div class="battle-cards">
+                            <article class="battle-card">
+                                <span class="battle-candidate-label">PILIHAN A</span>
+                                <h3 id="battleNameA"></h3>
+                                <p id="battleArtistA" class="hint"></p>
+                                <div class="battle-card-actions">
+                                    <button id="listenBattleA" class="button-quiet" type="button">Putar lagu A</button>
+                                    <button id="chooseBattleA" type="button">Lagu A lebih baik</button>
+                                </div>
+                            </article>
+                            <span class="battle-versus" aria-hidden="true">VS</span>
+                            <article class="battle-card">
+                                <span class="battle-candidate-label">PILIHAN B</span>
+                                <h3 id="battleNameB"></h3>
+                                <p id="battleArtistB" class="hint"></p>
+                                <div class="battle-card-actions">
+                                    <button id="listenBattleB" class="button-quiet" type="button">Putar lagu B</button>
+                                    <button id="chooseBattleB" type="button">Lagu B lebih baik</button>
+                                </div>
+                            </article>
+                        </div>
+                        <div class="battle-draw-actions">
+                            <button id="drawBattle" class="button-secondary" type="button">Hasil seri</button>
+                            <button id="skipBattle" class="button-quiet" type="button">Ganti pasangan</button>
+                        </div>
+                    </div>
+                    <div class="battle-ranking">
+                        <div>
+                            <h3>Ranking battle</h3>
+                            <p class="hint">Rating awal 1500; semakin tinggi berarti lagu lebih sering menang.</p>
+                        </div>
+                        <p id="battleRankingEmpty" class="empty">Belum ada hasil battle.</p>
+                        <ol id="battleRankingList" class="battle-ranking-list"></ol>
+                    </div>
+                </section>
+            </div>
+
+            <section class="panel rating-panel" aria-labelledby="playerTitle">
+                <div class="section-heading">
+                    <h2 id="playerTitle" class="section-title">Pemutar dan rating</h2>
+                    <div class="rating-actions">
+                        <button id="undoButton" class="button-quiet small-button" type="button" disabled>Urungkan</button>
+                        <button id="resetButton" class="button-danger small-button" type="button">Hapus semua rating</button>
+                    </div>
+                </div>
+
+                <div class="player-box">
+                    <p id="nowPlaying" class="now-playing">Pilih musik untuk mulai.</p>
+                    <audio id="audioPlayer" preload="metadata" hidden></audio>
+                    <div id="youtubePlayer" class="youtube-player" hidden>
+                        <div id="youtubeEmbed"></div>
+                    </div>
+                    <div id="youtubeFallback" class="youtube-fallback" hidden>
+                        <p id="youtubeFallbackMessage"></p>
+                        <a id="youtubeFallbackLink" target="_blank" rel="noopener noreferrer">Buka di YouTube Music</a>
+                    </div>
+                    <div id="mediaControls" class="media-controls" hidden>
+                        <input id="seekBar" class="seek-bar" type="range" min="0" max="1000" value="0" step="1" aria-label="Posisi pemutaran">
+                        <div class="time-row">
+                            <span id="currentTime">0:00</span>
+                            <span id="durationTime">0:00</span>
+                        </div>
+                        <label class="speed-control" for="playbackSpeed">
+                            <span>Kecepatan</span>
+                            <select id="playbackSpeed" aria-label="Kecepatan pemutaran">
+                                <option value="0.5">0,5×</option>
+                                <option value="0.75">0,75×</option>
+                                <option value="1" selected>1×</option>
+                                <option value="1.25">1,25×</option>
+                                <option value="1.5">1,5×</option>
+                                <option value="1.75">1,75×</option>
+                                <option value="2">2×</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div class="player-controls">
+                        <button id="previousButton" class="button-secondary icon-button" type="button" aria-label="Musik sebelumnya" title="Sebelumnya">|◀</button>
+                        <button id="playButton" class="icon-button" type="button" aria-label="Putar atau jeda" title="Putar atau jeda">▶</button>
+                        <button id="nextButton" class="button-secondary icon-button" type="button" aria-label="Musik berikutnya" title="Berikutnya">▶|</button>
+                    </div>
+                </div>
+
+                <div class="rating-heading">
+                    <h3>Aspek penilaian</h3>
+                    <span>Skala 0–10</span>
+                </div>
+                <div id="ratingArea" class="rating-area">
+                    <p class="empty">Pilih musik untuk mulai memberi rating.</p>
+                </div>
+
+                <div class="result">
+                    <span class="eyebrow">SKOR AKHIR BERBOBOT</span>
+                    <strong id="finalScore">0.00</strong>
+                    <span id="finalGrade" class="grade">Belum dinilai</span>
+                </div>
+            </section>
+        </div>
+        <footer>Rating disimpan di komputer ini melalui aplikasi Python. Pintasan: Spasi / ← / →.</footer>
+    </main>
+</body>
+</html>
